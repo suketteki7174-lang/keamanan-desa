@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Aplikasi Keamanan Kelurahan Badean</title>
+
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+}
+#map {
+    height: 85vh;
+}
+.panel {
+    padding: 12px;
+    background: #d32f2f;
+    color: white;
+    text-align: center;
+}
+button {
+    padding: 10px 22px;
+    font-size: 16px;
+    border: none;
+    border-radius: 6px;
+    background: #fff;
+    color: #d32f2f;
+    cursor: pointer;
+    font-weight: bold;
+}
+button:hover {
+    background: #ffecec;
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div class="panel">
+    <h3>🚨 APLIKASI KEAMANAN KELURAHAN BADEAN</h3>
+    <small>Kecamatan Bondowoso – Kabupaten Bondowoso</small><br><br>
+    <button onclick="laporDarurat()">LAPOR DARURAT</button>
+</div>
+
+<!-- MAP -->
+<div id="map"></div>
+
+<!-- ALARM -->
+<audio id="alarm">
+    <source src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg" type="audio/ogg">
+</audio>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+// =====================
+// INISIALISASI PETA
+// =====================
+
+// Titik pusat Kelurahan Badean (lebih akurat)
+var map = L.map('map').setView([-7.9186, 113.8229], 16);
+
+// Layer peta
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+}).addTo(map);
+
+// =====================
+// BATAS WILAYAH BADEAN (PERKIRAAN)
+// =====================
+var badeanBoundary = L.polygon([
+    [-7.9145, 113.8165],
+    [-7.9140, 113.8290],
+    [-7.9235, 113.8300],
+    [-7.9250, 113.8200],
+    [-7.9205, 113.8155]
+], {
+    color: 'blue',
+    weight: 2,
+    fillColor: '#2196f3',
+    fillOpacity: 0.15
+}).addTo(map);
+
+badeanBoundary.bindPopup(
+    "<b>Kelurahan Badean</b><br>Kecamatan Bondowoso"
+);
+
+// =====================
+// ICON DARURAT
+// =====================
+var iconDarurat = L.icon({
+    iconUrl: 'https://cdn-icons-png.flaticon.com/512/565/565547.png',
+    iconSize: [38, 38],
+    iconAnchor: [19, 38]
+});
+
+// =====================
+// FUNGSI LAPOR DARURAT
+// =====================
+function laporDarurat() {
+
+    if (!navigator.geolocation) {
+        alert("GPS tidak didukung oleh perangkat ini");
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+        function (pos) {
+            var lat = pos.coords.latitude;
+            var lng = pos.coords.longitude;
+
+            // Cek apakah masih di wilayah Badean
+            if (!badeanBoundary.getBounds().contains([lat, lng])) {
+                alert("⚠️ Lokasi Anda berada di luar Kelurahan Badean!");
+                return;
+            }
+
+            // Tambah marker laporan
+            L.marker([lat, lng], { icon: iconDarurat })
+                .addTo(map)
+                .bindPopup(
+                    "<b>🚨 LAPORAN DARURAT</b><br>" +
+                    "Kelurahan Badean<br>" +
+                    "Waktu: " + new Date().toLocaleString()
+                )
+                .openPopup();
+
+            // Fokus ke lokasi
+            map.setView([lat, lng], 17);
+
+            // Bunyi alarm
+            document.getElementById("alarm").play();
+
+            alert("✅ Laporan darurat berhasil dikirim!");
+        },
+        function () {
+            alert("❌ Gagal mengambil lokasi GPS");
+        }
+    );
+}
+</script>
+
+</body>
+</html>
